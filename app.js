@@ -9,7 +9,7 @@ const configured =
 const sb = configured ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
 
 const root = document.getElementById("root");
-const VERSION = "v14 · no pending shown";
+const VERSION = "v15 · holiday login card";
 const TRACK_FROM = "2026-07-01";   // attendance history starts here
 
 /* ---------- time helpers ---------- */
@@ -465,6 +465,12 @@ function setupNeeded(){
 function loginDonutCard(){
   if (!S.loginStats) return "";
   const rows = S.loginStats, total = rows.length, buckets = dayBuckets(rows);
+  if (!isWorkingDay(S.now)){
+    return `<div class="login-donut-card">
+      <div class="ldc-title">Today at a glance</div>
+      <div class="ldc-holiday">Holiday — no attendance today</div>
+    </div>`;
+  }
   return `<div class="login-donut-card">
     <div class="ldc-title">Today at a glance</div>
     <div class="dash-chart">

@@ -232,3 +232,5 @@ svg{flex:none}
 }
 
 .stat-blank{color:#b4b9ad;font-weight:600}
+.ldc-holiday{color:#6a7268;font-size:14px;padding:14px 2px 6px;display:flex;align-items:center;gap:8px}
+.ldc-holiday::before{content:"";width:10px;height:10px;border-radius:50%;background:#c2761f;flex:none}

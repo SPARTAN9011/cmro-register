@@ -230,3 +230,5 @@ svg{flex:none}
   .reg-table thead th{background:#fff !important;color:#000 !important;border-bottom:2px solid #000}
   .stat{background:none !important;color:#000 !important}
 }
+
+.stat-blank{color:#b4b9ad;font-weight:600}

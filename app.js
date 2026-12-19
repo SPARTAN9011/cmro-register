@@ -9,7 +9,7 @@ const configured =
 const sb = configured ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
 
 const root = document.getElementById("root");
-const VERSION = "v13 · login art + donut";
+const VERSION = "v14 · no pending shown";
 const TRACK_FROM = "2026-07-01";   // attendance history starts here
 
 /* ---------- time helpers ---------- */
@@ -369,7 +369,7 @@ async function exportXLSX(ctx = todayCtx()){
       ["Report finalised", ctx.finalized ? "Yes" : "No (open)"],
       [],
       ["Sl.No","Name","Designation","Clocked In","Status","Reason","Verified"],
-      ...rows.map(r => [r.sl, r.u.name, r.u.designation, r.leave ? "Leave" : (r.clock_in || "—"), STATUS_META[r.status].label, rTxt(r), vTxt(r)]),
+      ...rows.map(r => [r.sl, r.u.name, r.u.designation, r.leave ? "Leave" : (r.clock_in || "—"), statLabel(r.status), rTxt(r), vTxt(r)]),
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = [{ wch:6 },{ wch:28 },{ wch:14 },{ wch:12 },{ wch:14 },{ wch:26 },{ wch:12 }];
@@ -429,7 +429,7 @@ async function exportPDF(ctx = todayCtx()){
     doc.autoTable({
       startY: 30,
       head: [["Sl.","Name","Designation","In","Status","Reason","Verified"]],
-      body: rows.map(r => [r.sl, r.u.name, r.u.designation, r.leave ? "Leave" : (r.clock_in || "—"), STATUS_META[r.status].label, rTxt(r), vTxt(r)]),
+      body: rows.map(r => [r.sl, r.u.name, r.u.designation, r.leave ? "Leave" : (r.clock_in || "—"), statLabel(r.status), rTxt(r), vTxt(r)]),
       styles: { fontSize: 9, cellPadding: 2.5 },
       headStyles: { fillColor: [18,58,46], textColor: [238,240,224] },
       alternateRowStyles: { fillColor: [244,244,238] },
@@ -608,8 +608,12 @@ function clockScreen(){
   </div>`;
 }
 
+// status display helpers: a pending (not-yet-marked) entry shows a blank dash, not an "Awaiting" pill
+function statLabel(st){ return st === "pending" ? "—" : STATUS_META[st].label; }
+function statChip(st){ return st === "pending" ? '<span class="stat-blank">—</span>' : `<span class="stat ${STATUS_META[st].cls}">${STATUS_META[st].label}</span>`; }
+
 function tallyPills(tally){
-  return ["present","lp","od","leave","absent","pending"]
+  return ["present","lp","od","leave","absent"]
     .map(k => tally[k] ? `<span class="tpill ${k}">${STATUS_META[k].label} · ${tally[k]}</span>` : "").join("");
 }
 function dayBuckets(rows){
@@ -619,7 +623,6 @@ function dayBuckets(rows){
     { label:"OD",      color:"#e08a1e", value:n(r => r.status === "od") },
     { label:"Leave",   color:"#2563eb", value:n(r => r.status === "leave") },
     { label:"Absent",  color:"#b23b3b", value:n(r => r.status === "absent") },
-    { label:"Pending", color:"#9a9a90", value:n(r => r.status === "pending") },
   ];
 }
 function donutSVG(buckets, total){
@@ -678,7 +681,7 @@ function readTable(rows, edit){
   </tr></thead><tbody>${rows.map(r=>`<tr>
     <td class="c-sl">${r.sl}</td><td class="c-name">${esc(r.u.name)}</td><td class="c-des">${esc(r.u.designation)}</td>
     <td class="c-in mono">${r.leave?"Leave":(r.clock_in||"—")}</td>
-    <td class="c-st"><span class="stat ${STATUS_META[r.status].cls}">${STATUS_META[r.status].label}</span></td>
+    <td class="c-st">${statChip(r.status)}</td>
     <td class="c-reason">${reasonCell(r)}
       ${edit && r.reason_type && r.reason_status !== "verified" ? `<div class="reason-actions no-print"><button class="mini" data-hverify="${r.u.id}">Verify</button>${r.reason_status!=="rejected"?`<button class="mini danger" data-hreject="${r.u.id}">Reject</button>`:""}</div>` : ""}</td>
     ${edit?`<td class="c-act no-print"><button class="mini" data-histedit="${r.u.id}" data-name="${esc(r.u.name)}">Edit</button></td>`:""}
@@ -709,7 +712,7 @@ function registerScreen(){
       ${rows.map(r=>`<tr>
         <td class="c-sl">${r.sl}</td><td class="c-name">${esc(r.u.name)}</td><td class="c-des">${esc(r.u.designation)}</td>
         <td class="c-in mono">${r.leave?"Leave":(r.clock_in||"—")}</td>
-        <td class="c-st"><span class="stat ${STATUS_META[r.status].cls}">${STATUS_META[r.status].label}</span></td>
+        <td class="c-st">${statChip(r.status)}</td>
         <td class="c-reason">${reasonCell(r)}
           ${canEdit && r.reason_type && r.reason_status !== "verified" ? `<div class="reason-actions no-print"><button class="mini" data-verify="${r.u.id}">Verify</button>${r.reason_status!=="rejected"?`<button class="mini danger" data-reject="${r.u.id}">Reject</button>`:""}</div>` : ""}
         </td>
@@ -768,7 +771,7 @@ function myDaysScreen(){
     <tbody>${rows.map(d=>`<tr>
       <td class="c-name">${prettyDate(d.date)}</td>
       <td class="c-in mono">${d.leave?"Leave":(d.clock_in||"—")}</td>
-      <td class="c-st"><span class="stat ${STATUS_META[d.status].cls}">${STATUS_META[d.status].label}</span></td>
+      <td class="c-st">${statChip(d.status)}</td>
     </tr>`).join("")}</tbody></table></div>
   </div>`;
 }
